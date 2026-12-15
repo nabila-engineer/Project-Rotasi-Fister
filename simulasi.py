@@ -1,8 +1,6 @@
 """Simulasi gerak menutup pintu berpenutup otomatis (door closer).
 
-Jalankan dengan Python 3 dari folder proyek:
-    python simulasi.py
-
+Jalankan dengan Python 3 dari folder proyek atau di sel Google Colab.
 Program menyelesaikan persamaan gerak rotasi pintu di bawah torsi pegas dan
 torsi redam, lalu melaporkan waktu menutup, kecepatan sudut saat daun pintu
 mencapai kusen, dan energi kinetik benturan. Keluaran ditulis sebagai CSV ke
@@ -13,7 +11,7 @@ import csv
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 
 # ---------------------------------------------------------------------------
 # Kondisi acuan (lihat Tabel 1 pada naskah)
@@ -356,4 +354,4 @@ if __name__ == "__main__":
     print(f"    Waktu menutup           : {ang['t_tutup_s']:.4f} +/- "
           f"{ang['u_waktu_s']:.4f} s ({100 * ang['u_waktu_rel']:.3f} %)")
     ekspor()
-    print("\nLima berkas CSV ditulis ke folder data.")
+    print(f"\nLima berkas CSV ditulis ke folder: {ROOT / 'data'}")  
