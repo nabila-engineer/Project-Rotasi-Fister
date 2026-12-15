@@ -1,0 +1,965 @@
+% =========================================================================
+%  Fister - Fisika Terapan, Teknik Instrumentasi ITS
+%  Dinamika Rotasi: pintu dengan penutup otomatis
+%  Kelas dokumen IEEEtran satu kolom, font Times, seperti laporan rujukan.
+%  Kompilasi:  pdflatex paper.tex   (jalankan dua kali)
+% =========================================================================
+\documentclass[10pt,journal,onecolumn,a4paper]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}          % Times untuk teks dan matematika, gaya IEEE
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\usetikzlibrary{arrows.meta}
+
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\IEEEkeywordsname}{Kata Kunci}
+\renewcommand{\appendixname}{Lampiran}
+\renewcommand{\refname}{Daftar Pustaka}
+\renewcommand{\arraystretch}{1.15}
+
+\definecolor{kodelatar}{RGB}{247,249,251}
+\definecolor{kodekomen}{RGB}{90,110,130}
+\definecolor{kodekunci}{RGB}{17,108,121}
+\definecolor{kodeteks}{RGB}{194,84,28}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{kodelatar},
+  commentstyle=\color{kodekomen}\itshape,
+  keywordstyle=\color{kodekunci}\bfseries,
+  stringstyle=\color{kodeteks},
+  numbers=left, numberstyle=\tiny\color{kodekomen}, numbersep=7pt,
+  breaklines=true, breakatwhitespace=false,
+  breakindent=10pt, postbreak=\mbox{\textcolor{kodekomen}{$\hookrightarrow$}\space},
+  frame=single, rulecolor=\color{kodelatar},
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  xleftmargin=13pt, framexleftmargin=11pt, aboveskip=5pt, belowskip=5pt,
+}
+
+\begin{document}
+
+\title{Pengaruh Tetapan Redaman, Kekakuan Pegas, dan Massa Daun Pintu terhadap
+Waktu Menutup dan Energi Benturan pada Pintu Berpenutup Otomatis}
+
+\author{Gracia Decha Putri$^{1}$, Nabila Zahira$^{1}$\\[3pt]
+\normalsize $^{1}$Departemen Teknik Instrumentasi, Fakultas Vokasi,
+Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia\\
+\normalsize NRP: Gracia Decha Putri 2042261127; Nabila Zahira 2042261100\\
+\normalsize Dosen pembimbing: Ahmad Radhy, S.Si., M.Si.\\
+\normalsize Fisika Terapan -- Proyek Dinamika Rotasi, Desember 2026}
+
+\markboth{LAPORAN MATA KULIAH FISIKA TERAPAN --- DINAMIKA ROTASI}{}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+Penelitian ini mengkaji gerak rotasi daun pintu yang dikendalikan penutup
+otomatis saat tetapan redaman, kekakuan pegas, dan massa daun pintu divariasikan
+secara terpisah. Model diturunkan dari neraca torsi pada sumbu engsel, dengan
+torsi pegas sebanding sudut buka dan torsi redam sebanding kecepatan sudut,
+sehingga menghasilkan persamaan osilator teredam yang memiliki penyelesaian
+tertutup pada ketiga rezim redaman. Python menyelesaikan persamaan itu dengan
+Runge-Kutta orde empat untuk sembilan kombinasi parameter dan Gnuplot
+menampilkan lima grafik. Pada kondisi acuan daun pintu bermassa 30~kg selebar
+0,90~m dengan kekakuan 20~N\,m/rad dan redaman 30~N\,m\,s/rad, hitung manual dan
+Python sama-sama memberikan momen inersia 8,1000~kg\,m$^2$, nisbah redaman
+1,178511, dan waktu menutup 4,7878~s dari sudut buka 90$^\circ$. Galat maksimum
+Runge-Kutta terhadap penyelesaian tertutup sebesar $2{,}18 \times 10^{-12}$~rad
+dan energi mekanik pada kasus tanpa redaman kekal sampai $6{,}08 \times
+10^{-14}$. Hasil menunjukkan nisbah redaman, bukan kecepatan menutup, yang
+menentukan keselamatan: menurunkan redaman dari 30 menjadi 15~N\,m\,s/rad
+mempercepat penutupan dari 4,79 menjadi 1,67~s tetapi menaikkan energi benturan
+336 kali dan membuat daun pintu melewati kusen sejauh 9,10$^\circ$. Pangkat
+efektif waktu menutup terhadap massa, kekakuan, dan redaman berturut-turut
+$-0{,}2437$, $-1{,}2437$, dan $+1{,}4873$, dan ketiganya memenuhi hubungan skala
+eksak yang dipakai sebagai uji verifikasi tambahan.
+\end{abstract}
+\begin{IEEEkeywords}
+dinamika rotasi; momen inersia; osilator teredam; penutup pintu otomatis; Runge-Kutta; Gnuplot
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\section{Pendahuluan}
+
+\subsection{Latar belakang}
+\IEEEPARstart{H}{ampir setiap pintu di gedung perkuliahan}, rumah sakit, dan perkantoran
+dilengkapi penutup otomatis: sebuah kotak kecil di atas daun pintu yang menarik
+pintu kembali menutup setelah dilepas. Perangkat itu berisi dua bagian yang
+bekerja berlawanan. Pegas menyimpan energi ketika pintu dibuka dan
+melepaskannya untuk menutup kembali, sedangkan peredam hidraulik membuang
+energi agar pintu tidak membanting. Orang baru menyadari keberadaannya ketika
+setelannya salah: pintu membanting keras sehingga mengejutkan, atau menutup
+begitu lambat sehingga tidak sempat terkunci.
+
+Kedua keluhan itu berasal dari satu besaran tak berdimensi yang sama, yaitu
+nisbah redaman. Mengubah sekrup katup pada badan penutup otomatis mengubah
+redaman, tetapi pengaruhnya terhadap waktu menutup dan terhadap kekerasan
+benturan berjalan ke arah yang berlawanan, sehingga tidak dapat diperbaiki
+bersamaan hanya dengan memutar sekrup. Perkara ini menarik dikaji karena
+seluruh besarannya adalah besaran dinamika rotasi dasar --- torsi, momen
+inersia, percepatan sudut, dan energi kinetik rotasi --- dan karena ketiganya
+dapat diukur dengan alat sederhana.
+
+\subsection{Rumusan masalah dan tujuan}
+Studi ini menanyakan bagaimana tetapan redaman, kekakuan pegas, dan massa daun
+pintu memengaruhi waktu menutup serta kecepatan sudut dan energi kinetik daun
+pintu ketika mencapai kusen. Tujuannya adalah (1)~menurunkan persamaan gerak
+pintu dari neraca torsi pada sumbu engsel; (2)~menyelesaikannya secara numerik
+dengan Python untuk tiga tingkat setiap parameter; (3)~memeriksa keluaran
+program terhadap hitung manual, penyelesaian tertutup, kekekalan energi, dan
+hubungan skala; serta (4)~merancang pengukuran yang dapat dipakai membandingkan
+prediksi dengan data aktual beserta ketidakpastiannya.
+
+\subsection{Batas sistem}
+Sistem terdiri atas daun pintu sebagai benda tegar yang berputar terhadap sumbu
+engsel tegak, pegas penutup yang memberi torsi sebanding sudut buka, dan peredam
+yang memberi torsi sebanding kecepatan sudut. Keluaran yang dihitung adalah
+sudut buka dan kecepatan sudut terhadap waktu. Gesekan kering pada engsel,
+kebergantungan viskositas minyak peredam terhadap suhu, mekanisme \emph{latch
+speed} yang sengaja mengurangi redaman pada beberapa derajat terakhir, geometri
+lengan penghubung yang membuat lengan torsi berubah terhadap sudut, hambatan
+udara, serta benturan dengan kusen berada di luar model. Daun pintu dimodelkan
+sebagai pelat homogen berpenampang tetap sehingga momen inersianya dapat
+dihitung dari massa dan lebarnya saja. Model berlaku sampai saat daun pintu
+pertama kali mencapai kusen; di luar itu, benturan yang tidak dimodelkan akan
+menguasai gerak.
+
+% ===========================================================================
+\section{Kajian Literatur dan Parameter}
+
+\subsection{Kajian penelitian terkait}
+Wang dkk. merancang peredam arus pusar torsional untuk mengendalikan rotasi
+benda tegar bersumbu tetap dan menunjukkan bahwa torsi redam yang dihasilkannya
+berbanding lurus terhadap kecepatan sudut pada rentang kerja yang
+lebar~\cite{wang2024}. Temuan itu menjadi dasar pemodelan torsi redam sebagai
+suku linear terhadap kecepatan sudut pada studi ini. Zhang dkk. memodelkan
+peredam fluida kental dengan memperhitungkan kopling suhu dan
+tekanan~\cite{zhang2024}, sedangkan Chen dkk. mengukur ciri redaman peredam
+kental jenis \emph{bellows}~\cite{chen2024}. Keduanya menunjukkan bahwa tetapan
+redaman bukan besaran tetap melainkan bergantung pada suhu dan laju kerja ---
+batas yang perlu dinyatakan terbuka ketika model linear dipakai untuk perangkat
+nyata.
+
+Geva dkk. membahas anggaran ketidakpastian mesin standar torsi yang disusun dari
+pengukuran gaya dan panjang lengan~\cite{geva2025}. Prinsip itu dipakai langsung
+pada rancangan pengukuran kekakuan pegas, yang pada studi ini diperoleh dengan
+menahan gagang pintu memakai pengukur gaya. Tufino dkk. menunjukkan bahwa
+memadukan analisis data berbasis Python ke dalam praktikum fisika dasar
+memperbaiki ketelitian pengolahan sekaligus keterulangan hasil~\cite{tufino2024}.
+
+Dibandingkan rujukan tersebut, kontribusi tugas ini adalah menerapkan model
+osilator teredam pada perangkat yang dijumpai setiap hari, memisahkan pengaruh
+tiga masukannya secara terkendali, dan menurunkan hubungan skala antar pangkat
+kepekaannya yang kemudian dipakai sebagai uji mandiri atas program.
+
+\subsection{Variabel dan asal nilai}
+
+\begin{table}[!t]
+\centering
+\caption{Variabel, nilai acuan, dan asal parameter simulasi.}
+\label{tab:parameter}
+\small
+\begin{tabularx}{\textwidth}{llrX}
+\toprule
+\textbf{Parameter} & \textbf{Simbol} & \textbf{Acuan} & \textbf{Arti dan asal nilai} \\
+\midrule
+Tetapan redaman & $c$ & 30 N\,m\,s/rad & Variabel bebas. Diatur lewat sekrup katup peredam. \\
+Kekakuan pegas penutup & $k$ & 20 N\,m/rad & Variabel bebas. Torsi pegas per satuan sudut buka. \\
+Massa daun pintu & $m$ & 30 kg & Variabel bebas. Daun pintu kayu ukuran lazim. \\
+Lebar daun pintu & $w$ & 0,90 m & Asumsi geometri. Jarak engsel ke tepi bebas. \\
+Sudut buka awal & $\theta_0$ & 90$^\circ$ & Kondisi kontrol pada seluruh skenario. \\
+Sudut ambang penutupan & $\theta_c$ & 2$^\circ$ & Asumsi. Sudut saat lidah kunci mulai bekerja. \\
+Jarak gagang dari engsel & $r_g$ & 0,80 m & Asumsi geometri. Dipakai pada rancangan ukur. \\
+Momen inersia & $I$ & kg\,m$^2$ & Besaran turunan dari $m$ dan $w$. \\
+Sudut buka & $\theta$ & rad & Variabel respons utama. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nilai pada Tabel~\ref{tab:parameter} merupakan rancangan simulasi, bukan
+spesifikasi satu merek penutup otomatis tertentu maupun hasil pengukuran. Pada
+setiap skenario hanya satu variabel yang diubah, sedangkan yang lain dikunci
+pada nilai acuan.
+
+% ===========================================================================
+\section{Model Fisika}
+
+\subsection{Geometri dan asumsi}
+Sumbu engsel diambil tegak dan dijadikan sumbu putar. Sudut buka $\theta$ diukur
+dari posisi tertutup, sehingga $\theta = 0$ menyatakan pintu rapat pada kusen.
+Daun pintu dianggap pelat homogen bermassa $m$ dan lebar $w$ yang berputar
+sebagai benda tegar. Pintu dibuka sampai $\theta_0$ lalu dilepas dalam keadaan
+diam, sehingga syarat awalnya $\theta(0) = \theta_0$ dan $\dot\theta(0) = 0$.
+Gambar~\ref{fig:skema} menunjukkan tampak atas sistem beserta lambang yang
+dipakai.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[scale=1.15,>=Stealth,font=\footnotesize]
+  % --- dinding dan engsel ---
+  \draw[line width=1.2pt] (-0.95,0) -- (0,0);
+  \foreach \x in {-0.90,-0.75,-0.60,-0.45,-0.30,-0.15}
+     \draw[gray] (\x,0) -- (\x-0.14,-0.18);
+  \fill (0,0) circle (2.6pt);
+  \node[anchor=south east,fill=white,inner sep=1.5pt] at (-0.20,0.14) {engsel};
+  % --- posisi tertutup ---
+  \draw[dashed,gray] (0,0) -- (4.55,0);
+  \node[gray,anchor=west] at (4.62,0) {posisi tertutup ($\theta = 0$)};
+  % --- daun pintu ---
+  \draw[line width=4pt,draw=black!22] (0,0) -- (3.2174,2.6997);
+  \draw[line width=0.8pt] (0,0) -- (3.2174,2.6997);
+  % --- sudut buka ---
+  \draw[->] (1.00,0) arc (0:40:1.00);
+  \node at (1.11,0.40) {$\theta$};
+  % --- lebar daun pintu ---
+  \draw[<->] (-0.2893,0.3447) -- (2.9281,3.0444);
+  \node[rotate=40,anchor=south,fill=white,inner sep=1.5pt] at (1.3194,1.6946) {$w$};
+  % --- kecepatan sudut saat menutup ---
+  \draw[->,line width=1pt] (3.2174,2.6997) -- (3.6031,2.2401);
+  \node[anchor=west] at (3.66,2.21) {$\dot\theta$};
+  % --- torsi penutup ---
+  \draw[->,line width=1pt] (1.9068,1.2862) arc (34:10:2.3);
+  \node[anchor=west] at (2.42,0.58) {$\tau = -k\theta - c\dot\theta$};
+  % --- unit penutup otomatis ---
+  \draw[gray] (1.325,-0.55) -- (0.14,-0.12);
+  \draw[fill=white,line width=0.8pt] (0.15,-1.05) rectangle (2.50,-0.55);
+  \node at (1.325,-0.80) {penutup otomatis};
+\end{tikzpicture}
+\caption{Tampak atas daun pintu berpenutup otomatis, tidak menurut skala. Daun
+pintu bermassa $m$ dan lebar $w$ berputar terhadap sumbu engsel. Pegas
+berkekakuan $k$ dan peredam bertetapan $c$ di dalam unit penutup otomatis
+sama-sama menghasilkan torsi yang melawan arah buka.}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Penurunan persamaan}
+
+\textbf{Langkah 1 --- torsi pegas penutup.}
+Pegas di dalam unit penutup dirancang menghasilkan torsi yang sebanding dengan
+sudut buka dan selalu mengarah ke posisi tertutup, sehingga
+\begin{equation}
+\tau_{\text{pegas}} = -k\,\theta .
+\label{eq:pegas}
+\end{equation}
+Tanda negatif menyatakan torsi melawan simpangan. Besaran $k$ bersatuan
+N\,m/rad dan menentukan seberapa berat pintu terasa ketika dibuka.
+
+\textbf{Langkah 2 --- torsi redam.}
+Peredam hidraulik memaksa minyak melewati celah sempit. Pada rentang kerja
+peredam semacam itu, torsi redam berbanding lurus terhadap kecepatan sudut dan
+melawan arah gerak~\cite{wang2024},
+\begin{equation}
+\tau_{\text{redam}} = -c\,\dot\theta .
+\label{eq:redam}
+\end{equation}
+
+\textbf{Langkah 3 --- momen inersia daun pintu.}
+Daun pintu diperlakukan sebagai pelat homogen yang berputar terhadap salah satu
+tepinya. Dengan membagi daun menjadi pias setebal $\mathrm{d}x$ pada jarak $x$
+dari engsel dan rapat massa per satuan lebar $m/w$,
+\begin{equation}
+I = \int_0^{w} x^2 \, \frac{m}{w}\, \mathrm{d}x
+  = \frac{m}{w} \cdot \frac{w^3}{3}
+  = \frac{1}{3} m w^2 .
+\label{eq:inersia}
+\end{equation}
+Tebal daun pintu tidak muncul karena sumbu putar sejajar dengan sisi tebalnya
+dan sumbangannya terhadap $I$ jauh lebih kecil daripada sumbangan lebar.
+
+\textbf{Langkah 4 --- hukum kedua Newton untuk rotasi.}
+Jumlah torsi terhadap sumbu engsel sama dengan hasil kali momen inersia dan
+percepatan sudut, $\sum \tau = I \ddot\theta$. Menyisipkan
+Persamaan~\eqref{eq:pegas} dan Persamaan~\eqref{eq:redam} memberi
+\begin{equation}
+\boxed{\; I \ddot\theta + c\,\dot\theta + k\,\theta = 0 \;}
+\label{eq:gerak}
+\end{equation}
+yang merupakan persamaan osilator harmonik teredam. Perlu ditegaskan bahwa
+bentuk ini tidak diandaikan di awal melainkan muncul sendiri dari neraca torsi.
+
+\textbf{Langkah 5 --- besaran tak berdimensi.}
+Membagi Persamaan~\eqref{eq:gerak} dengan $I$ memperkenalkan dua besaran baku,
+\begin{equation}
+\omega_n = \sqrt{\frac{k}{I}}, \qquad
+\zeta = \frac{c}{2\sqrt{k I}}, \qquad
+c_c = 2\sqrt{k I} ,
+\label{eq:takberdimensi}
+\end{equation}
+dengan $\omega_n$ frekuensi alami, $\zeta$ nisbah redaman, dan $c_c$ redaman
+kritis. Seluruh perilaku pintu ditentukan oleh $\zeta$, sedangkan $\omega_n$
+hanya menetapkan skala waktunya.
+
+\textbf{Langkah 6 --- penyelesaian untuk syarat awal diam.}
+Dengan $\theta(0) = \theta_0$ dan $\dot\theta(0) = 0$, penyelesaian
+Persamaan~\eqref{eq:gerak} terbagi atas tiga rezim. Untuk redaman lebih
+($\zeta > 1$), akar persamaan karakteristiknya
+$r_{1,2} = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2-1}$ bernilai nyata dan
+negatif, sehingga
+\begin{equation}
+\theta(t) = \theta_0 \, \frac{r_2 e^{r_1 t} - r_1 e^{r_2 t}}{r_2 - r_1},
+\qquad
+\dot\theta(t) = \theta_0 \, \frac{r_1 r_2 \left( e^{r_1 t} - e^{r_2 t} \right)}{r_2 - r_1} .
+\label{eq:lebih}
+\end{equation}
+Untuk redaman kurang ($\zeta < 1$), dengan
+$\omega_d = \omega_n\sqrt{1-\zeta^2}$,
+\begin{equation}
+\theta(t) = \theta_0 e^{-\zeta \omega_n t}
+\left[ \cos \omega_d t + \frac{\zeta \omega_n}{\omega_d} \sin \omega_d t \right],
+\qquad
+\dot\theta(t) = -\theta_0 \frac{\omega_n^2}{\omega_d}
+e^{-\zeta \omega_n t} \sin \omega_d t .
+\label{eq:kurang}
+\end{equation}
+Untuk redaman kritis ($\zeta = 1$),
+\begin{equation}
+\theta(t) = \theta_0 \left( 1 + \omega_n t \right) e^{-\omega_n t},
+\qquad
+\dot\theta(t) = -\theta_0\, \omega_n^2\, t\, e^{-\omega_n t} .
+\label{eq:kritis}
+\end{equation}
+
+\textbf{Langkah 7 --- besaran yang dilaporkan.}
+Waktu menutup $t_c$ didefinisikan sebagai saat pertama $\theta$ mencapai ambang
+$\theta_c = 2^\circ$, yaitu sudut ketika lidah kunci mulai bekerja. Pada saat itu
+energi kinetik rotasi daun pintu adalah
+\begin{equation}
+E_c = \tfrac{1}{2} I \dot\theta^2(t_c),
+\qquad
+v_g = \left| \dot\theta(t_c) \right| r_g ,
+\label{eq:energi}
+\end{equation}
+dengan $v_g$ laju tepi gagang yang lebih mudah dibayangkan daripada kecepatan
+sudut.
+
+\subsection{Pemeriksaan satuan dan domain}
+Pada Persamaan~\eqref{eq:gerak}, suku $I\ddot\theta$ bersatuan
+(kg\,m$^2$)(rad/s$^2$) $=$ N\,m, suku $c\dot\theta$ bersatuan
+(N\,m\,s/rad)(rad/s) $=$ N\,m, dan suku $k\theta$ bersatuan (N\,m/rad)(rad)
+$=$ N\,m, sehingga ketiganya sepadan. Pada
+Persamaan~\eqref{eq:takberdimensi}, $\sqrt{kI}$ bersatuan
+$\sqrt{(\text{N\,m})(\text{kg\,m}^2)}$ yang setara N\,m\,s, sehingga $\zeta$
+memang tidak bersatuan. Sudut dinyatakan dalam radian di dalam program dan
+dikonversi ke derajat hanya saat pelaporan.
+
+Model berlaku dari saat pintu dilepas sampai $\theta$ pertama kali mencapai
+$\theta_c$. Untuk $\zeta < 1$, Persamaan~\eqref{eq:kurang} meramalkan $\theta$
+menembus nol dan berayun ke nilai negatif; secara fisis daun pintu sudah
+membentur kusen di situ, sehingga bagian kurva yang bernilai negatif harus
+dibaca sebagai penunjuk kerasnya benturan, bukan sebagai gerak yang benar-benar
+terjadi. Untuk $\zeta \ge 1$, $\theta$ mendekati nol secara asimtot sehingga
+pintu secara matematis tidak pernah tertutup sempurna; pemakaian ambang
+$\theta_c$ menghindarkan persoalan ini sekaligus mencerminkan kenyataan bahwa
+lidah kunci bekerja sebelum pintu benar-benar rapat.
+
+% ===========================================================================
+\section{Implementasi dan Verifikasi}
+
+\subsection{Alur simulasi}
+Program Python membaca kondisi acuan sebagai konstanta pada \texttt{simulasi.py},
+menghitung momen inersia, frekuensi alami, dan nisbah redaman, lalu
+menyelesaikan Persamaan~\eqref{eq:gerak} dengan Runge-Kutta orde empat pada
+vektor keadaan $(\theta, \dot\theta)$. Waktu menutup dicari dengan memindai maju
+pada fungsi analitik sampai terjadi perubahan tanda, lalu dipersempit dengan
+metode bagi dua sampai presisi mesin. Program menulis lima berkas CSV: tiga
+ringkasan skenario, satu riwayat sudut, dan satu riwayat kecepatan sudut.
+Gnuplot membaca CSV tersebut dan menghasilkan lima grafik PNG yang dimasukkan ke
+dalam naskah LaTeX. Alur pengerjaannya adalah
+\begin{center}
+Parameter $\longrightarrow$ Python $\longrightarrow$ CSV $\longrightarrow$ Gnuplot
+$\longrightarrow$ LaTeX.
+\end{center}
+
+\subsection{Perbandingan hitung manual dan Python}
+Kondisi acuan memakai $m = 30$~kg, $w = 0{,}90$~m, $k = 20$~N\,m/rad,
+$c = 30$~N\,m\,s/rad, dan $\theta_0 = 90^\circ = 1{,}5707963$~rad. Langkah
+substitusinya adalah
+\begin{align*}
+I &= \tfrac{1}{3}(30)(0{,}90)^2 = 8{,}1000~\text{kg\,m}^2, \\
+\omega_n &= \sqrt{20/8{,}1000} = 1{,}571348~\text{rad/s}, \\
+c_c &= 2\sqrt{(20)(8{,}1000)} = 25{,}455844~\text{N\,m\,s/rad}, \\
+\zeta &= 30/25{,}455844 = 1{,}178511 \quad (\text{redaman lebih}), \\
+r_{1,2} &= -1{,}851852 \pm (1{,}571348)(0{,}623610)
+       = -0{,}871944 \ \text{dan} \ -2{,}831760~\text{s}^{-1}, \\
+\theta_0 \frac{r_2}{r_2 - r_1} &= (1{,}5707963)(1{,}444911) = 2{,}269661~\text{rad}, \\
+t_c &= \frac{1}{0{,}871944} \ln\!\frac{2{,}269661}{0{,}0349066} = 4{,}7878~\text{s}, \\
+\left| \dot\theta(t_c) \right|
+  &= \frac{(3{,}878509)(0{,}0153800 - 0{,}0000013)}{1{,}959816}
+  = 0{,}030435~\text{rad/s}, \\
+E_c &= \tfrac{1}{2}(8{,}1000)(0{,}030435)^2 = 3{,}751 \times 10^{-3}~\text{J}.
+\end{align*}
+Pada langkah $t_c$ suku $e^{r_2 t}$ diabaikan karena nilainya
+$1{,}3 \times 10^{-6}$, yaitu empat orde lebih kecil daripada $e^{r_1 t}$.
+
+\begin{table}[!t]
+\centering
+\caption{Verifikasi keluaran program terhadap hitung manual, penyelesaian
+tertutup, dan hukum kekekalan.}
+\label{tab:verifikasi}
+\small
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+\textbf{Kasus} & \textbf{Manual} & \textbf{Python} \\
+\midrule
+Momen inersia terhadap engsel (kg\,m$^2$) & 8,1000 & 8,1000 \\
+Frekuensi alami (rad/s) & 1,571348 & 1,571348 \\
+Nisbah redaman & 1,178511 & 1,178511 \\
+Waktu menutup dari 90$^\circ$ (s) & 4,7878 & 4,7878 \\
+Kecepatan sudut saat mencapai ambang (rad/s) & 0,030435 & 0,030435 \\
+Energi benturan (J) & 0,003751 & 0,003751 \\
+Sudut awal $\theta(0)$ (rad) & 1,570796 & 1,570796 \\
+Kecepatan awal $\dot\theta(0)$ (rad/s) & 0 & 0 \\
+Percepatan sudut saat $\theta = 0$ dan $\dot\theta = 0$ (rad/s$^2$) & 0 & 0 \\
+Hasil kali akar $r_1 r_2$ dibagi $\omega_n^2$ & 1,0000 & 1,0000 \\
+Galat maksimum Runge-Kutta terhadap Persamaan~\eqref{eq:lebih} (rad)
+  & --- & $2{,}18 \times 10^{-12}$ \\
+Simpangan relatif energi mekanik pada kasus $c = 0$
+  & --- & $6{,}08 \times 10^{-14}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sepuluh baris pertama Tabel~\ref{tab:verifikasi} diperiksa otomatis oleh
+pernyataan \texttt{assert} di dalam program. Tiga baris terakhir layak
+dijelaskan tersendiri karena menguji hal yang berbeda.
+
+Baris $r_1 r_2 / \omega_n^2$ menguji aljabar penyelesaian tertutup. Dari teori
+persamaan kuadrat, hasil kali kedua akar sama dengan suku tetapnya, yaitu
+$k/I = \omega_n^2$. Kesepakatan sampai presisi mesin menunjukkan akar yang
+dipakai program benar-benar memenuhi persamaan karakteristik
+Persamaan~\eqref{eq:gerak}.
+
+Baris galat Runge-Kutta sebesar $2{,}18 \times 10^{-12}$~rad setara dengan
+$1{,}2 \times 10^{-10}$ derajat, sehingga integrasi numerik praktis sama
+telitinya dengan rumus tertutup pada langkah waktu 2~ms yang dipakai.
+
+Baris terakhir merupakan uji yang paling bebas. Program menjalankan ulang
+integrasi dengan $c = 0$, lalu memeriksa apakah energi mekanik
+$E = \tfrac{1}{2} I \dot\theta^2 + \tfrac{1}{2} k \theta^2$ tetap. Pemeriksaan
+ini tidak memakai penyelesaian tertutup sama sekali dan karena itu dapat
+menangkap kekeliruan tanda atau kekeliruan pembagian oleh $I$ yang mungkin lolos
+dari pembandingan lain. Simpangan $6{,}08 \times 10^{-14}$ berada pada tingkat
+pembulatan bilangan titik-kambang.
+
+Perlu ditegaskan bahwa keempat jenis pemeriksaan di atas seluruhnya menguji
+aljabar dan implementasi numerik. Kesesuaian model dengan pintu nyata sama
+sekali tidak diuji olehnya dan hanya dapat dinilai lewat percobaan pada
+Bagian~\ref{sec:ukur}.
+
+% ===========================================================================
+\section{Hasil dan Pembahasan}
+
+\subsection{Pengaruh redaman}
+Gambar~\ref{fig:sudut} menyajikan riwayat sudut untuk tiga nilai tetapan
+redaman. Ketiganya berangkat dari keadaan yang sama, yaitu 90$^\circ$ dan diam,
+tetapi berakhir sangat berbeda. Pada $c = 30$~N\,m\,s/rad, yaitu sedikit di atas
+redaman kritis $c_c = 25{,}455844$~N\,m\,s/rad, pintu menutup mulus dalam
+4,7878~s tanpa melewati kusen. Pada $c = 45$~N\,m\,s/rad pintu menjadi lamban dan
+memerlukan 8,0214~s. Pada $c = 15$~N\,m\,s/rad nisbah redamannya turun menjadi
+0,5893 sehingga sistem menjadi kurang teredam: pintu hanya memerlukan 1,6673~s
+untuk mencapai ambang, tetapi kurvanya terus menukik sampai $-9{,}1027^\circ$
+pada detik 2,474.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{grafik/riwayat_sudut.png}
+\caption{Sudut buka terhadap waktu untuk tiga tetapan redaman. Kekakuan pegas
+dan massa daun pintu dijaga tetap. Bagian kurva di bawah garis nol tidak terjadi
+pada pintu nyata karena daun pintu sudah membentur kusen, dan harus dibaca
+sebagai ukuran kerasnya benturan.}
+\label{fig:sudut}
+\end{figure}
+
+Sudut negatif itu tentu tidak terjadi pada pintu sungguhan. Yang ditunjukkannya
+adalah bahwa pada $c = 15$~N\,m\,s/rad daun pintu masih membawa kecepatan ketika
+sampai di kusen, dan energi itu harus diserap benturan. Gambar~\ref{fig:kecepatan}
+memperjelasnya: puncak laju sudut mencapai $1{,}24$~rad/s dan pada saat mencapai
+ambang masih tersisa 0,557593~rad/s, berbanding 0,030435~rad/s pada kondisi
+acuan.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{grafik/riwayat_kecepatan.png}
+\caption{Kecepatan sudut terhadap waktu untuk tiga tetapan redaman. Nilai negatif
+menyatakan arah menutup.}
+\label{fig:kecepatan}
+\end{figure}
+
+\subsection{Hasil tiga skenario}
+
+\begin{table}[!t]
+\centering
+\caption{Ringkasan hasil numerik. Setiap kelompok baris mengubah satu parameter
+sementara yang lain dikunci pada nilai acuan.}
+\label{tab:hasil}
+\small
+\begin{tabularx}{\textwidth}{Xrrr}
+\toprule
+\textbf{Parameter yang diubah} & \textbf{Tingkat 1} & \textbf{Tingkat 2} & \textbf{Tingkat 3} \\
+\midrule
+Tetapan redaman (N\,m\,s/rad) & 15 & 30 & 45 \\
+\quad Nisbah redaman $\zeta$ & 0,5893 & 1,1785 & 1,7678 \\
+\quad Rezim & kurang & lebih & lebih \\
+\quad Waktu menutup (s) & 1,6673 & 4,7878 & 8,0214 \\
+\quad Kecepatan sudut saat ambang (rad/s) & 0,557593 & 0,030435 & 0,017005 \\
+\quad Laju gagang (m/s) & 0,44607 & 0,02435 & 0,01360 \\
+\quad Energi benturan (J) & 1,259185 & 0,003751 & 0,001171 \\
+\midrule
+Kekakuan pegas (N\,m/rad) & 15 & 20 & 30 \\
+\quad Nisbah redaman $\zeta$ & 1,3608 & 1,1785 & 0,9623 \\
+\quad Waktu menutup (s) & 6,7457 & 4,7878 & 2,7525 \\
+\quad Kecepatan sudut saat ambang (rad/s) & 0,020800 & 0,030435 & 0,067341 \\
+\quad Energi benturan (J) & 0,001752 & 0,003751 & 0,018366 \\
+\midrule
+Massa daun pintu (kg) & 20 & 30 & 45 \\
+\quad Momen inersia (kg\,m$^2$) & 5,4000 & 8,1000 & 12,1500 \\
+\quad Nisbah redaman $\zeta$ & 1,4434 & 1,1785 & 0,9623 \\
+\quad Waktu menutup (s) & 5,1420 & 4,7878 & 4,1288 \\
+\quad Kecepatan sudut saat ambang (rad/s) & 0,027042 & 0,030435 & 0,044894 \\
+\quad Energi benturan (J) & 0,001974 & 0,003751 & 0,012244 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Angka yang paling mencolok pada Tabel~\ref{tab:hasil} adalah energi benturan
+pada skenario redaman. Menurunkan $c$ dari 30 menjadi 15~N\,m\,s/rad
+mempercepat penutupan 2,9 kali, tetapi menaikkan energi benturan dari
+0,003751 menjadi 1,259185~J, yaitu 336 kali lipat. Laju gagang naik 18,3 kali,
+dari 0,024 menjadi 0,446~m/s. Perbandingan itu menjelaskan mengapa pintu yang
+peredamnya bocor terasa jauh lebih berbahaya daripada sekadar lebih cepat:
+energi kinetik sebanding dengan kuadrat kecepatan, sehingga penghematan waktu
+beberapa detik ditebus dengan kenaikan energi yang dua orde besarnya.
+Gambar~\ref{fig:redaman} menyajikan kedua kecenderungan berlawanan itu, dengan
+sumbu energi dalam skala logaritmik agar rentang tiga orde tetap terbaca.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{grafik/redaman_waktu_energi.png}
+\caption{Waktu menutup dan energi benturan terhadap tetapan redaman. Sumbu
+energi memakai skala logaritmik.}
+\label{fig:redaman}
+\end{figure}
+
+Pada skenario kekakuan, memperbesar $k$ dari 15 menjadi 30~N\,m/rad memperpendek
+waktu menutup dari 6,7457 menjadi 2,7525~s seperti terlihat pada
+Gambar~\ref{fig:kekakuan}. Namun perhatikan kolom nisbah redaman: pada
+$k = 30$~N\,m/rad nilainya turun menjadi 0,9623 sehingga sistem berpindah ke
+rezim redaman kurang. Pegas yang lebih kuat tidak hanya mempercepat pintu, tetapi
+juga memperbesar redaman kritis $c_c = 2\sqrt{kI}$ sehingga redaman yang semula
+memadai menjadi kurang. Memperbesar kekakuan tanpa menaikkan redaman karena itu
+dapat membuat pintu mulai membanting.
+
+\begin{figure}[!t]
+\centering
+\begin{minipage}{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{grafik/kekakuan_waktu.png}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{grafik/massa_energi.png}
+\end{minipage}
+\caption{Waktu menutup terhadap kekakuan pegas (kiri) dan energi benturan
+terhadap massa daun pintu (kanan).}
+\label{fig:kekakuan}
+\end{figure}
+
+Skenario massa memberi hasil yang berlawanan dengan dugaan sehari-hari. Daun
+pintu yang lebih berat justru menutup lebih cepat, dari 5,1420~s pada 20~kg
+menjadi 4,1288~s pada 45~kg. Penyebabnya bukan karena pintu berat lebih mudah
+digerakkan, melainkan karena menambah massa menaikkan $I$ sehingga $\zeta$ turun
+dari 1,4434 menjadi 0,9623, yaitu menyeberang ke rezim redaman kurang seperti
+pada $k = 30$~N\,m/rad. Selama sistem masih teredam lebih, perilakunya dikuasai
+akar lambat $r_1 = -\zeta\omega_n + \omega_n\sqrt{\zeta^2-1}$; menurunkan
+$\zeta$ mendekati satu membuat akar itu tidak lagi selambat sebelumnya, sehingga
+pintu mencapai ambang lebih awal. Harga yang dibayar terlihat pada kolom terakhir: energi
+benturan naik dari 0,001974 menjadi 0,012244~J, yaitu 6,2 kali lipat. Pintu kaca
+atau pintu kayu solid karena itu memerlukan penutup otomatis dengan redaman yang
+lebih besar, bukan sekadar pegas yang lebih kuat.
+
+\subsection{Analisis sensitivitas dan hubungan skala}
+Karena waktu menutup tidak memiliki ungkapan tertutup yang sederhana terhadap
+$m$, $k$, dan $c$, pangkat efektif $p_x = \partial \ln t_c / \partial \ln x$
+dihitung secara numerik dengan beda tengah berlangkah relatif $10^{-4}$. Pada
+kondisi acuan diperoleh
+\begin{equation}
+p_m = -0{,}2437, \qquad
+p_k = -1{,}2437, \qquad
+p_c = +1{,}4873, \qquad
+p_w = 2 p_m = -0{,}4873 .
+\label{eq:pangkat}
+\end{equation}
+Pangkat lebar daun pintu bernilai dua kali pangkat massa karena keduanya hanya
+masuk lewat $I = \tfrac{1}{3} m w^2$ menurut Persamaan~\eqref{eq:inersia}.
+
+Keempat angka itu tidak bebas satu sama lain. Analisis dimensi atas
+Persamaan~\eqref{eq:gerak} menunjukkan waktu menutup hanya dapat berbentuk
+\begin{equation}
+t_c = \sqrt{\frac{I}{k}} \; f(\zeta),
+\qquad \zeta = \frac{c}{2\sqrt{kI}} ,
+\label{eq:skala}
+\end{equation}
+dengan $f$ suatu fungsi tak berdimensi yang bergantung pada $\theta_0/\theta_c$.
+Menurunkan logaritma Persamaan~\eqref{eq:skala} dan menuliskan
+$g = \mathrm{d}\ln f / \mathrm{d}\ln \zeta$ memberi
+\begin{equation}
+p_I = \tfrac{1}{2} - \tfrac{1}{2} g, \qquad
+p_k = -\tfrac{1}{2} - \tfrac{1}{2} g, \qquad
+p_c = g ,
+\label{eq:identitas}
+\end{equation}
+sehingga berlaku dua kesamaan yang tidak bergantung pada bentuk $f$:
+\begin{equation}
+p_I - p_k = 1
+\qquad \text{dan} \qquad
+p_I + p_k + p_c = 0 .
+\label{eq:ujiskala}
+\end{equation}
+Program memeriksa kedua kesamaan itu pada setiap eksekusi dan memperoleh
+$p_I - p_k = 1{,}000000$ serta
+$p_I + p_k + p_c = -2{,}1 \times 10^{-9}$. Pemeriksaan ini bernilai tinggi karena
+menguji hubungan antar hasil, bukan nilai mutlaknya, dan karena itu tetap sahih
+meskipun nilai acuan parameter diubah.
+
+Pembacaan praktis dari Persamaan~\eqref{eq:pangkat} adalah bahwa redaman
+merupakan tuas pengendali yang paling kuat: kenaikan 10~persen pada $c$ mengubah
+waktu menutup sekitar 14,9~persen, sedangkan kenaikan 10~persen pada massa hanya
+mengubahnya 2,4~persen dengan arah berlawanan. Bagi teknisi yang menyetel pintu,
+sekrup peredam memang pilihan yang tepat; bagi perancang yang mengganti daun
+pintu dengan yang lebih berat, mengandalkan setelan lama jelas tidak memadai.
+
+\subsection{Batas model}
+Empat batas perlu dinyatakan terbuka. Pertama, tetapan redaman diperlakukan
+tetap, padahal viskositas minyak peredam turun ketika suhu naik sehingga pintu
+yang sama menutup lebih cepat pada siang hari~\cite{zhang2024,chen2024}. Kedua,
+penutup otomatis nyata memiliki lengan penghubung yang membuat lengan torsi
+efektif berubah terhadap sudut, sehingga $k$ dan $c$ efektif tidak benar-benar
+tetap sepanjang ayunan. Ketiga, banyak penutup otomatis sengaja mengurangi
+redaman pada beberapa derajat terakhir agar pintu terkunci; mekanisme itu tidak
+dimodelkan sehingga ramalan kecepatan di dekat ambang kemungkinan terlalu kecil.
+Keempat, gesekan kering pada engsel diabaikan, padahal pada pintu tua gesekan
+itu dapat menahan daun pintu sebelum benar-benar tertutup. Keempat batas itu
+baru dapat diuji dengan data pengukuran.
+
+% ===========================================================================
+\section{Rancangan Pengukuran dan Ketidakpastian}
+\label{sec:ukur}
+
+\subsection{Rantai pengukuran}
+Rantai pengukuran yang diusulkan memakai alat sederhana: timbangan untuk massa
+daun pintu, mistar baja untuk lebar dan jarak gagang, neraca pegas atau
+\emph{load cell} untuk gaya di gagang, busur derajat untuk sudut, serta telepon
+genggam yang merekam video pada 120~bingkai per detik sebagai pengukur sudut
+terhadap waktu. Bila dipakai \emph{load cell}, sinyalnya dikondisikan dan
+dikonversi ke satuan newton berdasarkan kalibrasi sebelum digunakan.
+
+Prosedur yang diusulkan adalah sebagai berikut.
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item Ukur massa daun pintu, atau perkirakan dari volume dan rapat massa
+      bahannya bila daun pintu tidak dapat dilepas. Ukur lebar $w$ dari sumbu
+      engsel ke tepi bebas, lalu hitung $I$ dengan Persamaan~\eqref{eq:inersia}.
+\item Tentukan kekakuan pegas secara statik. Tahan gagang dengan neraca pegas
+      pada beberapa sudut buka, misalnya 30$^\circ$, 60$^\circ$, dan 90$^\circ$,
+      lalu catat gaya $F$ yang diperlukan agar pintu tepat diam. Torsi pegas
+      adalah $\tau = F r_g$, dan $k$ diperoleh dari kemiringan regresi $\tau$
+      terhadap $\theta$. Prinsip pengukuran torsi dari gaya dan panjang lengan
+      ini sama dengan yang dipakai pada mesin standar torsi~\cite{geva2025}.
+\item Tempelkan penanda pada tepi daun pintu dan rekam video penutupan dari
+      sudut buka 90$^\circ$. Baca sudut tiap bingkai, lalu olah dengan Python
+      untuk memperoleh $\theta(t)$ dan $\dot\theta(t)$.
+\item Tentukan $c$ dengan mencocokkan $\theta(t)$ hasil rekaman terhadap
+      Persamaan~\eqref{eq:lebih} atau Persamaan~\eqref{eq:kurang}, dengan $I$ dan
+      $k$ yang sudah diketahui dari langkah sebelumnya sehingga hanya $c$ yang
+      dicari.
+\item Ulangi sekurang-kurangnya tiga kali pada setelan sekrup peredam yang sama,
+      lalu ulangi lagi pada dua setelan lain. Catat suhu ruang setiap kali.
+\end{enumerate}
+
+Pola yang dipakai adalah \emph{satu besaran, dua metode bebas}. Waktu menutup
+diperoleh dari rekaman video sekaligus dari model dengan $I$, $k$, dan $c$ hasil
+pengukuran terpisah. Kekakuan $k$ diperoleh dari regresi statik sekaligus dari
+periode ayunan pintu ketika sekrup peredam dibuka penuh. Kesepakatan kedua
+metode dinilai dengan bilangan
+$E_n = |x_1 - x_2| / \sqrt{u_1^2 + u_2^2}$; hasil dianggap sepakat bila
+$E_n \le 1$~\cite{jcgm2008}.
+
+\subsection{Anggaran ketidakpastian}
+Untuk masukan yang dianggap bebas, ketidakpastian relatif waktu menutup
+diperkirakan dengan kaidah perambatan baku memakai pangkat efektif
+Persamaan~\eqref{eq:pangkat},
+\begin{equation}
+\left( \frac{u_{t_c}}{t_c} \right)^2
+= \sum_x p_x^2 \left( \frac{u_x}{x} \right)^2 .
+\label{eq:perambatan}
+\end{equation}
+Ketidakpastian masukan diperkirakan dari resolusi alat yang diusulkan.
+Timbangan beresolusi 0,5~kg memberi $u(m)/m = 1{,}667$~persen dan mistar 2~mm
+memberi $u(w)/w = 0{,}222$~persen, sehingga $u(I)/I = 1{,}725$~persen. Pada
+kondisi acuan gaya yang perlu ditahan di gagang adalah 39,2699~N; dengan neraca
+pegas beresolusi 1~N, mistar 5~mm untuk $r_g$, dan busur derajat 1$^\circ$,
+diperoleh $u(k)/k = 1{,}472$~persen. Ketidakpastian $c$ dari pencocokan kurva
+diperkirakan 5~persen.
+
+\begin{table}[!t]
+\centering
+\caption{Anggaran ketidakpastian waktu menutup pada kondisi acuan.}
+\label{tab:anggaran}
+\small
+\begin{tabularx}{\textwidth}{Xrrrr}
+\toprule
+\textbf{Besaran} & \textbf{Pangkat $p_x$} & \textbf{$u$ relatif} &
+\textbf{Tersalur} & \textbf{Sumbangan varians} \\
+\midrule
+Tetapan redaman $c$ & $+1{,}4873$ & 5,000 \% & 7,437 \% & 94,0 \% \\
+Kekakuan pegas $k$ & $-1{,}2437$ & 1,472 \% & 1,830 \% & 5,7 \% \\
+Massa daun pintu $m$ & $-0{,}2437$ & 1,667 \% & 0,406 \% & 0,3 \% \\
+Lebar daun pintu $w$ & $-0{,}4873$ & 0,222 \% & 0,108 \% & 0,0 \% \\
+\midrule
+\textbf{Gabungan} & --- & --- & \textbf{7,670 \%} & \textbf{100 \%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hasil akhirnya $t_c = (4{,}79 \pm 0{,}37)$~s. Tabel~\ref{tab:anggaran}
+menunjukkan satu hal yang menentukan arah perbaikan: tetapan redaman menyumbang
+94,0~persen varians, sedangkan massa dan lebar daun pintu bersama-sama
+menyumbang kurang dari setengah persen. Mengukur ulang massa pintu dengan
+timbangan yang lebih teliti karena itu tidak akan memperbaiki ramalan sama
+sekali. Yang berdampak adalah memperbaiki cara menentukan $c$, misalnya dengan
+memperpanjang rekaman video, menaikkan laju bingkai, dan mencocokkan seluruh
+kurva peluruhan alih-alih hanya beberapa titik. Menurunkan $u(c)/c$ dari 5
+menjadi 2~persen akan menurunkan ketidakpastian gabungan dari 7,67 menjadi
+sekitar 3,52~persen.
+
+% ===========================================================================
+\section{Kesimpulan}
+Neraca torsi pada sumbu engsel menghasilkan persamaan osilator teredam
+$I\ddot\theta + c\dot\theta + k\theta = 0$, sehingga seluruh perilaku pintu
+berpenutup otomatis ditentukan oleh satu besaran tak berdimensi, yaitu nisbah
+redaman $\zeta = c/(2\sqrt{kI})$. Kondisi acuan memberikan momen inersia
+8,1000~kg\,m$^2$, $\zeta = 1{,}178511$, dan waktu menutup 4,7878~s; ketiganya
+cocok dengan hitung manual, integrasi Runge-Kutta menyimpang hanya
+$2{,}18 \times 10^{-12}$~rad dari penyelesaian tertutup, dan energi mekanik pada
+kasus tanpa redaman kekal sampai $6{,}08 \times 10^{-14}$.
+
+Temuan yang paling berarti adalah bahwa mempercepat penutupan dan memperlunak
+benturan merupakan dua tujuan yang saling bertentangan. Menurunkan redaman dari
+30 menjadi 15~N\,m\,s/rad mempercepat penutupan 2,9 kali tetapi menaikkan energi
+benturan 336 kali. Dua jalur tak langsung juga ditemukan: memperbesar kekakuan
+pegas dan menambah massa daun pintu sama-sama menurunkan nisbah redaman karena
+keduanya mengubah $c_c = 2\sqrt{kI}$, sehingga keduanya dapat membuat pintu mulai
+membanting meskipun sekrup peredam tidak disentuh. Pangkat efektif waktu
+menutup terhadap massa, kekakuan, dan redaman memenuhi hubungan skala eksak
+$p_I - p_k = 1$ dan $p_I + p_k + p_c = 0$, yang dipakai sebagai uji verifikasi
+mandiri.
+
+Pengembangan berikutnya dapat membandingkan kurva $\theta(t)$ hasil model dengan
+rekaman video penutupan pintu nyata, memperkirakan $c$ efektif dari pencocokan
+kurva, serta memeriksa apakah anggapan torsi redam linear masih memadai pada
+beberapa derajat terakhir sebelum pintu terkunci.
+
+% ===========================================================================
+\appendices
+
+\section{Kode Simulasi Python}
+Jalankan \texttt{python simulasi.py} dari folder proyek untuk menghasilkan lima
+berkas CSV beserta seluruh angka verifikasi, lalu jalankan
+\texttt{gnuplot grafik.gp} dari folder yang sama. Berkas PNG disertakan agar
+naskah dapat dikompilasi tanpa membuat ulang grafik. Cuplikan di bawah memuat
+inti model; berkas lengkapnya ada dalam paket proyek.
+
+\begin{lstlisting}[language=Python]
+MASSA_KG, LEBAR_M = 30.0, 0.90
+KEKAKUAN_NM, REDAMAN_NMS = 20.0, 30.0
+SUDUT_AWAL_DERAJAT, SUDUT_TUTUP_DERAJAT = 90.0, 2.0
+
+def inersia(massa_kg=MASSA_KG, lebar_m=LEBAR_M):
+    return massa_kg * lebar_m ** 2 / 3.0
+
+def parameter_dinamik(massa_kg=MASSA_KG, kekakuan_nm=KEKAKUAN_NM,
+                      redaman_nms=REDAMAN_NMS, lebar_m=LEBAR_M):
+    inersia_j = inersia(massa_kg, lebar_m)
+    omega_alami = math.sqrt(kekakuan_nm / inersia_j)
+    redaman_kritis = 2.0 * math.sqrt(kekakuan_nm * inersia_j)
+    return inersia_j, omega_alami, redaman_nms / redaman_kritis
+
+def percepatan_sudut(sudut_rad, kecepatan_rad, inersia_j, kekakuan_nm, redaman_nms):
+    return (-kekakuan_nm * sudut_rad - redaman_nms * kecepatan_rad) / inersia_j
+
+def gerak_analitik(waktu_s, massa_kg=MASSA_KG, kekakuan_nm=KEKAKUAN_NM,
+                   redaman_nms=REDAMAN_NMS, sudut_awal_derajat=SUDUT_AWAL_DERAJAT,
+                   lebar_m=LEBAR_M):
+    inersia_j, omega_alami, zeta = parameter_dinamik(
+        massa_kg, kekakuan_nm, redaman_nms, lebar_m)
+    sudut_awal = math.radians(sudut_awal_derajat)
+    if zeta > 1.0 + 1e-12:                       # redaman lebih
+        akar = omega_alami * math.sqrt(zeta ** 2 - 1.0)
+        r1, r2 = -zeta * omega_alami + akar, -zeta * omega_alami - akar
+        beda = r2 - r1
+        sudut = sudut_awal * (r2 * math.exp(r1 * waktu_s)
+                              - r1 * math.exp(r2 * waktu_s)) / beda
+        kecepatan = sudut_awal * r1 * r2 * (math.exp(r1 * waktu_s)
+                                            - math.exp(r2 * waktu_s)) / beda
+    elif zeta < 1.0 - 1e-12:                     # redaman kurang
+        omega_teredam = omega_alami * math.sqrt(1.0 - zeta ** 2)
+        peluruhan = math.exp(-zeta * omega_alami * waktu_s)
+        sudut = sudut_awal * peluruhan * (
+            math.cos(omega_teredam * waktu_s)
+            + (zeta * omega_alami / omega_teredam) * math.sin(omega_teredam * waktu_s))
+        kecepatan = -sudut_awal * (omega_alami ** 2 / omega_teredam) * peluruhan \
+            * math.sin(omega_teredam * waktu_s)
+    else:                                        # redaman kritis
+        peluruhan = math.exp(-omega_alami * waktu_s)
+        sudut = sudut_awal * (1.0 + omega_alami * waktu_s) * peluruhan
+        kecepatan = -sudut_awal * omega_alami ** 2 * waktu_s * peluruhan
+    return sudut, kecepatan
+
+def integrasi_rk4(massa_kg=MASSA_KG, kekakuan_nm=KEKAKUAN_NM,
+                  redaman_nms=REDAMAN_NMS, sudut_awal_derajat=SUDUT_AWAL_DERAJAT,
+                  lebar_m=LEBAR_M, t_akhir=12.0, dt=0.002):
+    inersia_j = inersia(massa_kg, lebar_m)
+    sudut, kecepatan = math.radians(sudut_awal_derajat), 0.0
+    jejak = [(0.0, sudut, kecepatan)]
+
+    def turunan(s, v):
+        return v, percepatan_sudut(s, v, inersia_j, kekakuan_nm, redaman_nms)
+
+    for i in range(int(round(t_akhir / dt))):
+        a1, b1 = turunan(sudut, kecepatan)
+        a2, b2 = turunan(sudut + 0.5*dt*a1, kecepatan + 0.5*dt*b1)
+        a3, b3 = turunan(sudut + 0.5*dt*a2, kecepatan + 0.5*dt*b2)
+        a4, b4 = turunan(sudut + dt*a3, kecepatan + dt*b3)
+        sudut += dt / 6.0 * (a1 + 2.0*a2 + 2.0*a3 + a4)
+        kecepatan += dt / 6.0 * (b1 + 2.0*b2 + 2.0*b3 + b4)
+        jejak.append(((i + 1) * dt, sudut, kecepatan))
+    return jejak
+\end{lstlisting}
+
+Enam uji konsistensi dijalankan setiap kali program dieksekusi. Dua di antaranya
+ditampilkan di bawah: kekekalan energi pada kasus tanpa redaman, dan hubungan
+skala antar pangkat kepekaan.
+
+\begin{lstlisting}[language=Python]
+# Tanpa redaman, energi mekanik sistem kekal.
+inersia_j = inersia()
+tanpa_redam = integrasi_rk4(redaman_nms=0.0, t_akhir=10.0, dt=0.002)
+energi = [0.5 * inersia_j * v ** 2 + 0.5 * KEKAKUAN_NM * s ** 2
+          for _, s, v in tanpa_redam]
+simpangan_energi = (max(energi) - min(energi)) / energi[0]
+
+# Analisis dimensi memberi t = sqrt(I/k) f(zeta), sehingga pangkat efektifnya
+# terikat satu sama lain: p_I - p_k = 1 dan p_I + p_k = -p_c.
+p_inersia = kepekaan_relatif("massa_kg")
+p_kekakuan = kepekaan_relatif("kekakuan_nm")
+p_redaman = kepekaan_relatif("redaman_nms")
+assert math.isclose(p_inersia - p_kekakuan, 1.0, abs_tol=1e-4)
+assert math.isclose(p_inersia + p_kekakuan, -p_redaman, abs_tol=1e-4)
+\end{lstlisting}
+
+\section{Skrip Visualisasi Gnuplot}
+
+\begin{lstlisting}[language=Gnuplot]
+set terminal pngcairo size 1100,640 enhanced font 'DejaVu Sans,17'
+set datafile separator ','
+set datafile columnheaders
+set grid back lc rgb '#cfd8e3'
+set border 3
+set tics nomirror
+set style line 1 lc rgb '#116c79' lw 3 pt 7 ps 1.25
+set style line 2 lc rgb '#c2541c' lw 3 pt 9 ps 1.35
+set style line 3 lc rgb '#3c5a8a' lw 3 pt 5 ps 1.15
+set style line 9 lc rgb '#9aa7b8' lw 2 dt 2
+
+set output 'grafik/riwayat_sudut.png'
+set key right top
+set xlabel 'Waktu (s)'
+set ylabel 'Sudut buka pintu (derajat)'
+set xrange [0:10]
+set yrange [-15:95]
+set arrow from 0,0 to 10,0 nohead ls 9
+plot 'data/riwayat_sudut.csv' using 1:2 with lines ls 2 title '15 N m s', \
+     '' using 1:3 with lines ls 1 title '30 N m s', \
+     '' using 1:4 with lines ls 3 title '45 N m s'
+unset arrow
+
+set output 'grafik/redaman_waktu_energi.png'
+set key left top
+set xlabel 'Tetapan redaman (N m s/rad)'
+set ylabel 'Waktu menutup (s)'
+set y2label 'Energi benturan (J)'
+set logscale y2
+set y2tics
+set xrange [10:50]
+set yrange [0:10]
+set y2range [0.0005:5]
+set xtics (15,30,45)
+plot 'data/redaman_Nms.csv' using 1:3 with linespoints ls 1 title 'waktu' axes x1y1, \
+     '' using 1:6 with linespoints ls 2 title 'energi' axes x1y2
+unset output
+\end{lstlisting}
+
+% ===========================================================================
+\section*{Ketersediaan Data}
+Kode Python, skrip Gnuplot, lima berkas CSV
+hasil simulasi, dan lima grafik PNG tersedia dalam paket proyek LaTeX.
+
+\section*{Kontribusi Penulis}
+Gracia Decha Putri menyusun rancangan pengukuran, penurunan
+persamaan, dan pembahasan. Nabila Zahira menyusun pembahasan dan penyuntingan
+naskah. Bagian selebihnya dikerjakan bersama-sama.
+
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+
+\bibitem{wang2024}
+Y. Wang, dkk., A novel enhanced torsional eddy current damper for fixed-axis
+rotation control of rigid bodies, \emph{Structural Control and Health
+Monitoring}, vol.~2024, art. no.~9922305, 2024.
+\url{https://doi.org/10.1155/2024/9922305}
+
+\bibitem{zhang2024}
+Y. Zhang, W. Xu, S. Wang, D. Du, dan Y. Geng, Mechanical modeling of viscous
+fluid damper with temperature and pressure coupling effects, \emph{Machines},
+vol.~12, no.~6, art. no.~366, 2024.
+\url{https://doi.org/10.3390/machines12060366}
+
+\bibitem{chen2024}
+Y. Chen, C. Qin, H. Zhou, Z. Xu, A. Xu, dan H. Li, Damping characteristics of a
+novel bellows viscous damper, \emph{Sensors}, vol.~24, no.~19, art. no.~6265,
+2024. \url{https://doi.org/10.3390/s24196265}
+
+\bibitem{geva2025}
+K. Geva, dkk., Measurement uncertainty budget of a 5 MN\,m torque standard
+machine, \emph{Measurement: Sensors}, art. no.~101379, 2025.
+\url{https://doi.org/10.1016/j.measen.2024.101379}
+
+\bibitem{tufino2024}
+E. Tufino, S. Oss, dan M. Alemani, Integrating Python data analysis in an
+existing introductory laboratory course, \emph{European Journal of Physics},
+vol.~45, no.~4, art. no.~045707, 2024.
+\url{https://doi.org/10.1088/1361-6404/ad4fcc}
+
+\bibitem{jcgm2008}
+Joint Committee for Guides in Metrology, \emph{JCGM 100:2008 --- Evaluation of
+measurement data: Guide to the expression of uncertainty in measurement (GUM)}.
+S\`evres, France: BIPM, 2008.
+
+\end{thebibliography}
+
+\end{document}
